@@ -11,6 +11,10 @@ jobs:
   validate:
     name: Lint, Typecheck & Build
     runs-on: ubuntu-latest
+    # Prisma validates this value during the postinstall client generation.
+    # CI only generates the client and never connects to this database.
+    env:
+      DATABASE_URL: file:./prisma/ci.db
 
     steps:
       - name: Checkout repository
