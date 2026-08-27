@@ -1,0 +1,18 @@
+services:
+  storycanvas:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: storycanvas-ai
+    restart: unless-stopped
+    ports:
+      - "3000:3000"
+    env_file:
+      - .env
+    volumes:
+      - storycanvas-data:/app/prisma
+      - storycanvas-uploads:/app/public/uploads
+
+volumes:
+  storycanvas-data:
+  storycanvas-uploads:

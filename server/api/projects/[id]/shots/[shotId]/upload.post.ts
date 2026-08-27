@@ -1,0 +1,4 @@
+import { prisma } from '~/server/utils/prisma'
+import { detectImageType, saveProjectFile } from '~/server/services/storage'
+import { apiError, ok } from '~/server/utils/response'
+export default defineEventHandler(async(event)=>{const projectId=getRouterParam(event,'id')||'';const shotId=getRouterParam(event,'shotId')||'';const parts=await readMultipartFormData(event);const file=parts?.find(part=>part.name==='file'&&part.data);if(!file)apiError(400,'FILE_REQUIRED','请选择一张分镜图片。');if(file.data.length>10*1024*1024)apiError(413,'FILE_TOO_LARGE','分镜图片不能超过 10MB。');const extension=detectImageType(file.data);if(!extension)apiError(415,'INVALID_IMAGE_TYPE','只支持真实的 JPG、PNG 或 WEBP 图片。');const url=await saveProjectFile(projectId,'shots',extension,file.data);const shot=await prisma.shot.update({where:{id:shotId},data:{imageUrl:url,status:'completed'}}).catch(()=>null);if(!shot)apiError(404,'SHOT_NOT_FOUND','没有找到这个分镜。');return ok(shot)})

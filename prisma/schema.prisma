@@ -1,0 +1,107 @@
+generator client {
+  provider = "prisma-client-js"
+  output   = "../generated/prisma"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model Project {
+  id          String         @id @default(cuid())
+  title       String
+  story       String
+  style       String
+  aspectRatio String         @default("9:16")
+  status      String         @default("draft")
+  characters  Character[]
+  shots       Shot[]
+  nodes       CanvasNode[]
+  edges       CanvasEdge[]
+  timeline    TimelineItem[]
+  exports     ExportJob[]
+  createdAt   DateTime       @default(now())
+  updatedAt   DateTime       @updatedAt
+  musicUrl    String?
+}
+
+model Character {
+  id             String   @id @default(cuid())
+  projectId      String
+  project        Project  @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  name           String
+  description    String
+  appearance     String
+  referenceImage String?
+  isLocked       Boolean  @default(true)
+}
+
+model Shot {
+  id          String         @id @default(cuid())
+  projectId   String
+  project     Project        @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  title       String
+  description String
+  dialogue    String?
+  subtitle    String?
+  scene       String?
+  shotType    String         @default("medium")
+  imageUrl    String?
+  videoUrl    String?
+  voiceUrl    String?
+  duration    Int            @default(4)
+  motion      String         @default("zoom-in")
+  status      String         @default("draft")
+  order       Int
+  node        CanvasNode?
+  timeline    TimelineItem?
+}
+
+model CanvasNode {
+  id          String   @id @default(cuid())
+  projectId   String
+  project     Project  @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  entityId    String
+  entityType  String
+  x           Float
+  y           Float
+  shot        Shot?    @relation(fields: [shotId], references: [id], onDelete: Cascade)
+  shotId      String?  @unique
+}
+
+model CanvasEdge {
+  id           String   @id @default(cuid())
+  projectId    String
+  project      Project  @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  source       String
+  target       String
+  sourceHandle String?
+  targetHandle String?
+
+  @@unique([projectId, source, target, sourceHandle, targetHandle])
+  @@index([projectId])
+}
+
+model TimelineItem {
+  id        String   @id @default(cuid())
+  projectId String
+  project   Project  @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  shotId    String   @unique
+  shot      Shot     @relation(fields: [shotId], references: [id], onDelete: Cascade)
+  order     Int
+  duration  Int
+}
+
+model ExportJob {
+  id          String   @id @default(cuid())
+  projectId   String
+  project     Project  @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  status      String   @default("pending")
+  progress    Int      @default(0)
+  stage       String   @default("准备素材")
+  outputUrl   String?
+  error       String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
